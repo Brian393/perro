@@ -959,9 +959,7 @@ export default {
       if (!source || !source.getFeatures) return;
       const tryOpen = () => {
         if (openOnLoadDone) return true;
-        const feature = source
-          .getFeatures()
-          .find(f => f.get('title') === conf.feature || f.getId() === conf.feature);
+        const feature = source.getFeatures().find(f => f.get('title') === conf.feature || f.getId() === conf.feature);
         if (!feature || !feature.get('lightbox')) return false;
         openOnLoadDone = true;
         if (this.openFeatureLightbox(feature.getProperties())) {
