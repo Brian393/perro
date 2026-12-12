@@ -229,6 +229,10 @@ import http from '../../../services/http';
 import ProgressLoader from '../../core/ProgressLoader.vue';
 import Snackbar from '../../core/Snackbar.vue';
 
+// The address the page was opened with, before the map writes its own state into it ("openOnLoad").
+const INITIAL_HASH = window.location.hash;
+let openOnLoadDone = false;
+
 export default {
   components: {
     'add-post': AddPost,
@@ -440,6 +444,8 @@ export default {
             EventBus.$emit('sidebar-overlay', {url: lConf.sidebarOverlay, replace: true});
           });
         }
+        // "openOnLoad" opens one feature's photo series when the homepage loads (see setupOpenOnLoad).
+        if (lConf.openOnLoad) me.setupOpenOnLoad(layer, lConf.openOnLoad);
         // Restore the previous layer visibility state if exists.
         if (layer.get('name') in this.layerVisibilityState) {
           layer.setVisible(this.layerVisibilityState[layer.get('name')]);
@@ -923,6 +929,52 @@ export default {
       });
       this.showFeatureDetail(found, foundLayer);
     },
+    /** Open the photo series in a feature's "lightbox" property (array of urls or {imageUrl, caption}). */
+    openFeatureLightbox(props) {
+      const images = Array.isArray(props.lightbox) ? props.lightbox : JSON.parse(props.lightbox);
+      if (!Array.isArray(images)) return false;
+      this.lightBoxImages = images.map(image => {
+        // Image is stored as an object with imageUrl and caption, or as a plain url string
+        const url = UrlUtil.parseUrl(typeof image === 'object' ? image.imageUrl : image);
+        return {src: url, thumb: url, caption: (typeof image === 'object' && image.caption) || ''};
+      });
+      this.$refs.lightbox.open();
+      return true;
+    },
+    /**
+     * "openOnLoad": {"feature": "<title or id>", "until": "YYYY-MM-DD"} on a vector layer opens that feature's
+     * photo series when the plain homepage loads, until the end of the "until" day. Shown once per browser;
+     * skipped for links that carry map state (a "?" in the #/... part, e.g. shared links).
+     */
+    setupOpenOnLoad(layer, conf) {
+      if (openOnLoadDone || !conf || !conf.feature || INITIAL_HASH.includes('?')) return;
+      if (conf.until && new Date() > new Date(`${conf.until}T23:59:59`)) return;
+      const seenKey = `perro.openOnLoad.${conf.feature}`;
+      try {
+        if (localStorage.getItem(seenKey)) return;
+      } catch (e) {
+        // storage unavailable (e.g. private mode): show it
+      }
+      const source = layer.getSource && layer.getSource();
+      if (!source || !source.getFeatures) return;
+      const tryOpen = () => {
+        if (openOnLoadDone) return true;
+        const feature = source
+          .getFeatures()
+          .find(f => f.get('title') === conf.feature || f.getId() === conf.feature);
+        if (!feature || !feature.get('lightbox')) return false;
+        openOnLoadDone = true;
+        if (this.openFeatureLightbox(feature.getProperties())) {
+          try {
+            localStorage.setItem(seenKey, new Date().toISOString());
+          } catch (e) {
+            // storage unavailable: nothing to remember
+          }
+        }
+        return true;
+      };
+      if (!tryOpen()) source.once('featuresloadend', tryOpen);
+    },
     setupMapClick() {
       const me = this;
       const map = me.map;
@@ -1051,31 +1103,9 @@ export default {
             mediabox.open();
             return;
           }
-          // Check if feature has lightbox array of images
+          // Check if feature has lightbox array of images; the popup is not opened for those
           if (props.lightbox) {
-            const images = Array.isArray(props.lightbox) ? props.lightbox : JSON.parse(props.lightbox);
-            if (!Array.isArray(images)) return;
-            images.forEach(image => {
-              let imageUrl;
-              let caption = '';
-              if (typeof image === 'object') {
-                // Image is stored as object. Get imageUrl and caption values
-                imageUrl = image.imageUrl;
-                caption = image.caption;
-              } else {
-                // Image is stored as a string
-                imageUrl = image;
-              }
-              const url = UrlUtil.parseUrl(imageUrl);
-              this.lightBoxImages.push({
-                src: url,
-                thumb: url,
-                caption,
-              });
-            });
-            // Open lightbox
-            this.$refs.lightbox.open();
-            // Popup will not be opened if there are lightbox images
+            this.openFeatureLightbox(props);
             return;
           }
           this.previousMapPosition = null;
