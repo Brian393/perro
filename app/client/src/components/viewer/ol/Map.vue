@@ -1242,7 +1242,7 @@ export default {
         // Diameter = half the shorter side of the map; change 0.5 to resize.
         const centerX = (e.frameState.size[0] / 2) * pixelRatio;
         const centerY = (e.frameState.size[1] / 2) * pixelRatio;
-        const radius = Math.min(centerX, centerY) * 0.5;
+        const radius = Math.min(centerX, centerY) * 0.8;
         ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
         ctx.lineWidth = 6 * pixelRatio;
         ctx.strokeStyle = 'rgba(0,0,0,0.5)';
