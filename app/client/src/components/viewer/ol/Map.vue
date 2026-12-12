@@ -231,6 +231,11 @@ import Snackbar from '../../core/Snackbar.vue';
 
 // The address the page was opened with, before the map writes its own state into it ("openOnLoad").
 const INITIAL_HASH = window.location.hash;
+// A link "carries map state" (shared links, the Sims app's links) if its #/...?query has anything besides
+// center and zoom; a bare view, like the map.pilsenperro.org redirect or a copied address bar, does not.
+const INITIAL_IS_SHARED_LINK = [...new URLSearchParams(INITIAL_HASH.split('?')[1] || '').keys()].some(
+  key => key !== 'center' && key !== 'zoom'
+);
 let openOnLoadDone = false;
 
 export default {
@@ -945,10 +950,10 @@ export default {
      * "openOnLoad": {"feature": "<title or id>", "until": "YYYY-MM-DD", "zoomToFeature": <resolution>} on a
      * vector layer opens that feature's photo series every time the plain homepage loads, until the end of the
      * "until" day; with "zoomToFeature" the map also zooms to the feature at that resolution (map units per
-     * pixel). Skipped for links that carry map state (a "?" in the #/... part, e.g. shared links).
+     * pixel). Skipped for links that carry map state beyond center and zoom (e.g. shared links).
      */
     setupOpenOnLoad(layer, conf) {
-      if (openOnLoadDone || !conf || !conf.feature || INITIAL_HASH.includes('?')) return;
+      if (openOnLoadDone || !conf || !conf.feature || INITIAL_IS_SHARED_LINK) return;
       if (conf.until && new Date() > new Date(`${conf.until}T23:59:59`)) return;
       const source = layer.getSource && layer.getSource();
       if (!source || !source.getFeatures) return;
