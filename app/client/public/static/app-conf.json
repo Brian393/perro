@@ -1211,6 +1211,31 @@
         "visible": false,
         "displaySidebarInfo": true,
         "layers": []
+      },
+      {
+        "type": "VECTOR",
+        "name": "photos",
+        "url": "./geoserver/wfs?service=WFS&version=1.1.0&request=GetFeature&typename=workspace1:photos&outputFormat=application/json&srsname=EPSG:3857",
+        "group": "media",
+        "queryable": true,
+        "displayInLegend": true,
+        "displaySidebarInfo": true,
+        "legendDisplayName": {
+          "en": "Photos",
+          "es": "Fotografías"
+        },
+        "format": "GeoJSON",
+        "visible": true,
+        "zIndex": 1000,
+        "minResolution": 0.5,
+        "maxResolution": 64000,
+        "hoverable": true,
+        "style": {
+          "iconUrl": "https://crystal-demo.s3.us-east-2.amazonaws.com/assets/icons/photo_marker.png",
+          "scale": 1,
+          "hoverTextColor": "white",
+          "hoverBackgroundColor": "#000000"
+        }
       }
     ],
     "groups": {
@@ -1225,6 +1250,7 @@
             "cook_imagery",
             "trucks",
             "tri_il",
+            "photos",
             "html_posts",
             "perez",
             "lead_testing2"
