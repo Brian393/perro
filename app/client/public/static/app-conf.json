@@ -1220,7 +1220,7 @@
         "openOnLoad": {
           "feature": "SIMS CHOKES PILSEN",
           "until": "2027-01-02",
-          "zoomToFeature": 1
+          "zoomToFeature": 0.5
         },
         "queryable": true,
         "displayInLegend": true,
