@@ -942,19 +942,14 @@ export default {
       return true;
     },
     /**
-     * "openOnLoad": {"feature": "<title or id>", "until": "YYYY-MM-DD"} on a vector layer opens that feature's
-     * photo series when the plain homepage loads, until the end of the "until" day. Shown once per browser;
-     * skipped for links that carry map state (a "?" in the #/... part, e.g. shared links).
+     * "openOnLoad": {"feature": "<title or id>", "until": "YYYY-MM-DD", "zoomToFeature": <resolution>} on a
+     * vector layer opens that feature's photo series every time the plain homepage loads, until the end of the
+     * "until" day; with "zoomToFeature" the map also zooms to the feature at that resolution (map units per
+     * pixel). Skipped for links that carry map state (a "?" in the #/... part, e.g. shared links).
      */
     setupOpenOnLoad(layer, conf) {
       if (openOnLoadDone || !conf || !conf.feature || INITIAL_HASH.includes('?')) return;
       if (conf.until && new Date() > new Date(`${conf.until}T23:59:59`)) return;
-      const seenKey = `perro.openOnLoad.${conf.feature}`;
-      try {
-        if (localStorage.getItem(seenKey)) return;
-      } catch (e) {
-        // storage unavailable (e.g. private mode): show it
-      }
       const source = layer.getSource && layer.getSource();
       if (!source || !source.getFeatures) return;
       const tryOpen = () => {
@@ -962,13 +957,16 @@ export default {
         const feature = source.getFeatures().find(f => f.get('title') === conf.feature || f.getId() === conf.feature);
         if (!feature || !feature.get('lightbox')) return false;
         openOnLoadDone = true;
-        if (this.openFeatureLightbox(feature.getProperties())) {
-          try {
-            localStorage.setItem(seenKey, new Date().toISOString());
-          } catch (e) {
-            // storage unavailable: nothing to remember
-          }
+        if (conf.zoomToFeature && feature.getGeometry()) {
+          const view = this.map.getView();
+          view.cancelAnimations();
+          view.animate({
+            center: getCenter(feature.getGeometry().getExtent()),
+            resolution: Number(conf.zoomToFeature),
+            duration: 900,
+          });
         }
+        this.openFeatureLightbox(feature.getProperties());
         return true;
       };
       if (!tryOpen()) source.once('featuresloadend', tryOpen);
