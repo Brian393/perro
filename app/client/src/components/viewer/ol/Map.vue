@@ -1237,12 +1237,14 @@ export default {
         ctx.strokeStyle = 'rgba(0,0,0,0.5)';
         ctx.stroke();
       } else if (this.$vuetify.breakpoint.smAndDown) {
-        // Show a circle around the map center --
-        const centerX = e.frameState.size[0] / 2;
-        const centerY = e.frameState.size[1] / 2;
+        // Show a circle around the map center. frameState.size is in CSS pixels and the canvas in device
+        // pixels, so scale by pixelRatio (without it the circle was small and off-center on phones).
+        // Diameter = half the shorter side of the map; change 0.5 to resize.
+        const centerX = (e.frameState.size[0] / 2) * pixelRatio;
+        const centerY = (e.frameState.size[1] / 2) * pixelRatio;
         const radius = Math.min(centerX, centerY) * 0.5;
         ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 6 * pixelRatio;
         ctx.strokeStyle = 'rgba(0,0,0,0.5)';
         ctx.stroke();
       }
